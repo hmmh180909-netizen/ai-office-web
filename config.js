@@ -9,7 +9,7 @@
  *   RELAY_URL        : Render 에 올린 릴레이 서버 주소 (끝에 / 없이)
  */
 window.AI_OFFICE_CONFIG = {
-  GOOGLE_CLIENT_ID: "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com",
+  GOOGLE_CLIENT_ID: "748822356673-k6a4fhvo5q6i5sop7vounnh1dguvpqbk.apps.googleusercontent.com",
   RELAY_URL: "https://YOUR-RELAY-SERVICE.onrender.com",
 
   // 화면 갱신 주기
