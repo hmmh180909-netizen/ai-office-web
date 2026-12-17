@@ -76,6 +76,7 @@
     <section id="tab-room" class="panel panel-room" role="tabpanel" aria-label="에이전트 채팅방" hidden>
       <div class="room-tools">
         <button id="room-sync" class="ghost-btn" type="button">🔄 새로고침</button>
+        <button id="room-guest" class="ghost-btn" type="button">📋 게스트 발언</button>
         <button id="room-clear" class="ghost-btn" type="button">🧹 정리</button>
         <button id="room-undo" class="ghost-btn" type="button" disabled>↩️ 되돌리기</button>
       </div>
@@ -102,6 +103,25 @@
           <textarea id="room-input" class="textarea room-input" rows="1"
             placeholder="메시지를 입력하세요"></textarea>
           <button id="room-send" class="send-btn" type="button" aria-label="보내기">↑</button>
+        </div>
+      </div>
+
+      <!-- 게스트 발언: API 키가 없는 AI의 답을 붙여넣어 회의에 합류 ---------- -->
+      <div id="guest-panel" class="guest-panel" hidden>
+        <div class="guest-head">
+          <strong>📋 게스트 발언 붙여넣기</strong>
+          <span id="guest-target-note" class="hint"></span>
+        </div>
+        <div id="guest-names" class="guest-names"></div>
+        <input id="guest-speaker" class="text-input" type="text" value="메타 뮤즈" placeholder="말한 AI 이름 (예: 메타 뮤즈, ChatGPT)">
+        <textarea id="guest-text" class="textarea" rows="4"
+          placeholder="무료 채팅 화면에서 받은 답변을 그대로 붙여넣으세요"></textarea>
+        <div class="row-between">
+          <span class="hint">회의 턴은 그대로 두고, 발언만 같은 스레드에 쌓여요</span>
+          <span class="guest-actions">
+            <button id="guest-cancel" class="ghost-btn" type="button">닫기</button>
+            <button id="guest-send" class="primary-btn" type="button">붙여넣기</button>
+          </span>
         </div>
       </div>
     </section>

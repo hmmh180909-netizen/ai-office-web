@@ -718,3 +718,73 @@ textarea { font: inherit; }
   .panel { padding-left: 10px; padding-right: 10px; }
   .msg-col { max-width: calc(100% - 42px); }
 }
+
+/* --------------------------------------------- 좌석 확장 · 게스트 발언 */
+.av-gemini, .av-ai { background: #E4F1FF; border-color: #B7D8FA; }
+.av-guest { background: #F0EFEC; border-color: #DBD8D2; }
+
+.bubble.gemini, .bubble.ai {
+  background: #E4F1FF;
+  color: #10305A;
+  border-color: #B7D8FA;
+  border-bottom-left-radius: 5px;
+}
+
+.bubble.guest {
+  background: #F7F6F3;
+  color: #3B3A36;
+  border-color: #DBD8D2;
+  border-style: dashed;
+  border-bottom-left-radius: 5px;
+}
+
+.ghost-btn.tiny { padding: 2px 9px; font-size: 11.5px; margin-left: 4px; }
+
+.status-line { flex-wrap: wrap; }
+
+.guest-panel {
+  border-top: 1px solid var(--line);
+  background: #FCFCFA;
+  padding: 12px 14px calc(12px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guest-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+
+.guest-names { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.guest-chip {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.guest-chip:active { transform: scale(.97); }
+
+.guest-actions { display: flex; gap: 8px; }
+
+.text-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 11px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--ink);
+  background: #fff;
+}
+
+.visually-hidden { position: absolute; left: -9999px; opacity: 0; }

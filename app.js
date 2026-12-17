@@ -31,8 +31,8 @@
     acked: "ai_office.acked",
   };
 
-  var LABELS = { web: "나", me: "나", pickle: "피클AI", "agent-room": "메타 뮤즈", muse: "메타 뮤즈" };
-  var AVATARS = { me: "🙂", pickle: "🥒", muse: "🎼", sys: "❓" };
+  var LABELS = { web: "나", me: "나", pickle: "피클AI", "agent-room": "메타 뮤즈", muse: "메타 뮤즈", gemini: "제미나이" };
+  var AVATARS = { me: "🙂", pickle: "🥒", muse: "🎼", sys: "❓", gemini: "✨", guest: "📋" };
   var WAKE_HINT_MS = 2500;
 
   /* ------------------------------------------------------------ 상태 */
@@ -46,9 +46,12 @@
     hiddenBefore: 0,
     undoStack: [],
     ackedIds: {},
+    seats: [],
+    seatMap: {},
     timers: {},
     sending: false,
     lastSync: null,
+    guestReplyTo: null,
     booted: false,
   };
 
@@ -210,6 +213,7 @@
     if (email) el("who-email").textContent = email;
     loadPrefs();
     syncControls();
+    loadSeats();
     switchTab(state.tab || "desk");
     if (!state.booted) {
       state.booted = true;
@@ -472,6 +476,68 @@
     return String(item.root_message || item.message || "").trim();
   }
 
+  /* 좌석(누가 말하는가) — 서버 /api/seats 가 알려 준다. 새 AI 는 서버 설정만으로 늘어난다. */
+  function loadSeats() {
+    return api("/api/seats")
+      .then(applySeats)
+      .catch(function () { /* 좌석을 못 받아도 기본 라벨로 동작한다 */ });
+  }
+
+  function applySeats(rows) {
+    if (!Array.isArray(rows)) return;
+    state.seats = rows;
+    state.seatMap = {};
+    rows.forEach(function (row) {
+      if (!row || !row.id) return;
+      state.seatMap[row.id] = row;
+      if (row.label) LABELS[row.id] = row.label;
+      if (row.avatar) AVATARS[row.id] = row.avatar;
+    });
+    var model = rows.filter(function (row) { return row && row.kind === "model" && row.enabled; });
+    var hint = el("meeting-hint");
+    if (hint) {
+      hint.textContent = model.length
+        ? "🤝 회의는 " + model[0].label + " → 피클AI 순서로 자동 진행돼요 (API 키가 없는 AI는 붙여넣기로 참여)"
+        : "🤝 회의는 메타 뮤즈 → 피클AI 순서로 진행돼요 · 답을 붙여넣어 참여시킬 수 있어요";
+    }
+    var names = el("guest-names");
+    if (names) {
+      var guests = rows.filter(function (row) { return row && row.kind !== "human"; });
+      names.innerHTML = "";
+      guests.forEach(function (row) {
+        var chip = element("button", "guest-chip", (row.avatar || "🤖") + " " + row.label);
+        chip.type = "button";
+        chip.addEventListener("click", function () { el("guest-speaker").value = row.label; el("guest-text").focus(); });
+        names.appendChild(chip);
+      });
+    }
+    renderFeed();
+  }
+
+  function seatLabel(source) {
+    var key = String(source || "");
+    if (key.indexOf("guest") === 0) return "게스트";
+    var found = state.seatMap[key];
+    if (found && found.label) return found.label;
+    return LABELS[key] || key;
+  }
+
+  function whoKey(item) {
+    if (item.source === "web") return "me";
+    if (item.source === "pickle") return "pickle";
+    if (item.source === "agent-room") return "muse";
+    if (item.is_guest || String(item.source || "").indexOf("guest") === 0) return "guest";
+    return String(item.source || "ai");
+  }
+
+  function avatarClass(who) {
+    if (who === "me" || who === "sys") return "me";
+    if (who === "pickle") return "pickle";
+    if (who === "muse") return "muse";
+    if (who === "guest") return "guest";
+    return "ai";
+  }
+
   function element(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -492,13 +558,17 @@
 
   function bubble(who, text, meta) {
     meta = meta || {};
+    var name = meta.name || seatLabel(who);
     var wrap = element("div", "msg " + (who === "me" ? "me" : who === "sys" ? "sys" : who));
-    var avatar = element("span", "avatar av-" + (who === "me" ? "me" : who === "pickle" ? "pickle" : who === "sys" ? "me" : "muse"), AVATARS[who] || "🤖");
+    var avatar = element("span", "avatar av-" + avatarClass(who), AVATARS[who] || "🤖");
     var col = element("div", "msg-col");
     if (who !== "me") {
-      col.appendChild(element("span", "msg-name", meta.name || LABELS[who] || who));
+      col.appendChild(element("span", "msg-name", name));
     }
     var body = element("div", "bubble " + (who === "me" ? "me" : who === "sys" ? "sys" : who), text);
+    if (who !== "me" && who !== "sys" && !/^(pickle|muse|guest)$/.test(who)) {
+      body.className += " ai";
+    }
     col.appendChild(body);
     col.appendChild(metaLine(meta));
     wrap.appendChild(avatar);
@@ -507,7 +577,7 @@
   }
 
   function relayBadge(item) {
-    var label = LABELS[item.source] || item.source;
+    var label = seatLabel(item.source);
     var suffix = item.status === "pending" ? "에게 전달 중" : "에게 전달 완료";
     var text = "🤝 회의 " + item.turn_index + "/" + item.max_turns + " · " + label + suffix;
     return element("div", "relay-badge", text);
@@ -518,7 +588,34 @@
     for (var i = 0; i < 3; i += 1) line.appendChild(element("span", "dot"));
     var text = item.source === "web" ? "내 답변을 기다려요" : "다음 답변 기다려요";
     line.appendChild(element("span", "", text));
+    if (item.source !== "web") {
+      var copy = element("button", "ghost-btn tiny", "📋 이 턴 복사");
+      copy.type = "button";
+      copy.title = "다른 AI(뮤즈·ChatGPT 등)에 붙여넣고 답을 받아 오세요";
+      copy.addEventListener("click", function () { copyTurn(item); });
+      line.appendChild(copy);
+    }
     return line;
+  }
+
+  function copyTurn(item) {
+    var text = String(item.message || "");
+    var done = function () { setStatus("이 턴 내용을 복사했어요. AI에 붙여넣고 답을 받아 ‘📋 게스트 발언’으로 넣어 주세요", false); setTimeout(function () { setStatus(""); }, 4000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    var area = element("textarea", "visually-hidden");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (e) { /* 무시 */ }
+    document.body.removeChild(area);
+    done();
   }
 
   function renderFeed() {
@@ -551,6 +648,14 @@
         live: item.status === "pending",
       };
 
+      if (item.is_guest) {
+        feed.appendChild(bubble("guest", item.reply || promptText(item), {
+          time: meta.time,
+          name: item.speaker ? item.speaker + " (붙여넣기)" : "게스트",
+        }));
+        return;
+      }
+
       if (relayed) {
         feed.appendChild(relayBadge(item));
       } else if (toMe) {
@@ -560,10 +665,11 @@
       }
 
       if (item.reply) {
-        var who = toMe ? "me" : item.source === "agent-room" ? "muse" : "pickle";
+        var who = whoKey(item);
         feed.appendChild(bubble(who, item.reply, {
           time: fmtTime(item.replied_at || item.created_at),
-          turn: isMeeting ? turn + "/" + max : null,
+          turn: isMeeting && item.turn_index ? turn + "/" + max : null,
+          name: item.is_guest ? (item.speaker ? item.speaker + " (붙여넣기)" : "게스트") : undefined,
         }));
       }
 
@@ -609,6 +715,55 @@
         state.sending = false;
         el("room-send").disabled = false;
       });
+  }
+
+  /* 게스트 발언 — API 키가 없는 무료 채팅형 AI(뮤즈·ChatGPT 웹 등)의 답을
+     그대로 붙여넣어 같은 회의 스레드에 합류시키는 통로. */
+  function openGuestPanel() {
+    var panel = el("guest-panel");
+    if (!panel) return;
+    panel.hidden = false;
+    var pending = state.feed.filter(function (item) { return item.status === "pending"; });
+    var lastPending = pending.length ? pending[pending.length - 1] : null;
+    state.guestReplyTo = lastPending ? lastPending.id : null;
+    var note = el("guest-target-note");
+    if (note) {
+      note.textContent = lastPending
+        ? "‘" + seatLabel(lastPending.source) + "’ 턴(" + lastPending.turn_index + "/" + lastPending.max_turns + ")에 이어 붙여넣어요"
+        : "새 게스트 발언으로 쌓여요";
+    }
+    var box = el("guest-text");
+    if (box) box.focus();
+  }
+
+  function closeGuestPanel() {
+    var panel = el("guest-panel");
+    if (panel) panel.hidden = true;
+  }
+
+  function sendGuest() {
+    var speaker = (el("guest-speaker").value || "").trim() || "게스트";
+    var text = (el("guest-text").value || "").trim();
+    if (!text) { el("guest-text").focus(); return; }
+    var button = el("guest-send");
+    button.disabled = true;
+    showBusy("게스트 발언을 넣는 중…");
+    api("/api/muse-chat/guest", {
+      method: "POST",
+      body: { speaker: speaker, text: text, replying_to: state.guestReplyTo || null },
+    })
+      .then(function () {
+        el("guest-text").value = "";
+        closeGuestPanel();
+        return refreshFeed(true);
+      })
+      .then(function () {
+        setStatus("게스트 발언을 회의록에 넣었어요", false);
+        setTimeout(function () { setStatus(""); }, 3500);
+        scrollRoomToBottom();
+      })
+      .catch(handleError)
+      .then(function () { button.disabled = false; });
   }
 
   function syncControls() {
@@ -714,6 +869,15 @@
     });
 
     el("room-send").addEventListener("click", sendRoom);
+    el("room-guest").addEventListener("click", function () {
+      var panel = el("guest-panel");
+      if (panel && !panel.hidden) closeGuestPanel(); else openGuestPanel();
+    });
+    el("guest-cancel").addEventListener("click", closeGuestPanel);
+    el("guest-send").addEventListener("click", sendGuest);
+    el("guest-text").addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); sendGuest(); }
+    });
     el("room-input").addEventListener("input", function (event) { autoGrow(event.target); });
     el("room-input").addEventListener("keydown", function (event) {
       if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendRoom(); }
