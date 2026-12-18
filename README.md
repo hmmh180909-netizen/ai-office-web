@@ -1,25 +1,33 @@
-# AI 비서실 (ai-office-web)
+# 찌유 컴퍼니 · AI 수익 본부 (ai-office-web)
 
-피클AI · 메타 뮤즈와 한 방에서 지시하고 회의하는 웹 비서실입니다.
-빌드 도구 없이 정적 파일 4개(`index.html`, `app.js`, `style.css`, `config.js`)로 동작하며,
-GitHub Pages 에 그대로 올려 씁니다.
+찌유 총괄 실장과 3개 팀(제미나이·그록·오픈라우터)이 한 오피스에서 일하고 회의하는
+3열 오피스 웹 인터페이스입니다. 빌드 도구 없이 정적 파일로 동작하며 GitHub Pages 에 그대로 올려 씁니다.
 
-## 화면
+`https://hmmh180909-netizen.github.io/ai-office-web/`
 
-| 탭 | 내용 |
+## 화면 구성
+
+| 영역 | 내용 |
 | --- | --- |
-| 🗂 비서실 지시 | 대상(피클AI / 메타 뮤즈)을 고르고 **한 번만** 묻습니다. 25초마다 “나에게 온 확인”을 새로 불러오고, 화면에 뜨는 즉시 `ack`로 확인 표시합니다. |
-| 💬 에이전트 채팅방 | 28초마다 대화 전체(`/api/agent-chat/feed`)를 동기화합니다. **정리**·**되돌리기**는 화면에서만 동작하고 서버는 건드리지 않습니다. |
+| 상단 바 | `🏢 찌유 컴퍼니 · AI 수익 본부`, 릴레이 연결 배지(`실시간 연결`/`연결 대기`), KST 시계, `새로고침`, 로그인 계정 + `로그아웃` |
+| 왼쪽 열 | `🛗 층 안내 · 엘리베이터`(2F 대표실 ↔ 1F 오픈 오피스 이동), `👥 출근부`(4명 아바타·역할·실시간 상태), `📌 본부 운영 원칙`(6개) |
+| 가운데 열 | KPI 5타일(가동 좌석·대기 요청·최근 피드·회의 상태·릴레이 상태), 인터랙티브 아이소메트릭 오피스 지도(핀 4개 + 회의실), `🧑‍💼 사단원 현황` 카드 4장, `📋 공유 판`(오늘 할 일 / 회의 결론 / 결재함) |
+| 오른쪽 열 | `💬 실시간 본부 톡방` — 라이브 피드, 빠른 `@멘션`, 모드 선택(`톡방`/`전원 회의`), 게스트 발언 붙여넣기, 입력창 |
+| 캐릭터 모달 | 핀·출근부·카드·`1:1 대화` 버튼에서 열림. 전신 캐릭터 + 말풍선, 상태·맡은 일·한마디·자리·엔진·마지막 신호, `1:1 대화` 입력 |
+| 모바일(≤960px) | 하단 탭바 `🏢 오피스` / `👥 사단원` / `💬 톡방` / `📋 공유판` 으로 전환, 375px 가로 오버플로 0 |
 
-말풍선 구분
+## 쓰는 릴레이 API (기존 `ai-office-relay` 그대로)
 
-* 나 — 오른쪽 노랑(`#FEE500`)
-* 피클AI — 왼쪽 민트
-* 메타 뮤즈 — 왼쪽 연보라
-
-자동 회의는 `💬 1회 질문 / 🤝 자동 회의` 토글로 켜고, `4턴 / 6턴 / 8턴`(기본 4턴)을 고릅니다.
-1턴 머리말(`[자동 회의 n/m] 주제:`)은 떼고 주제만 보여 주며, 2턴 이후 중계문은 노란 말풍선
-대신 가운데 한 줄 배지(`🤝 회의 2/4 · 피클AI에게 전달 중`)로 접습니다.
+- `POST /api/auth/google` — Google Identity Services 로그인 → 24시간 세션 토큰(sessionStorage 에만 저장)
+- `GET /api/seats` — 좌석 목록(모델·켜짐 여부·모델명). 가운데 열의 엔진 표기와 상태에 사용
+- `GET /api/agent-chat/feed?limit=200` — 실시간 본부 톡방 피드
+- `GET /api/muse-chat/pending?limit=50` — 대기 요청(오늘 할 일·결재함·KPI)
+- `GET /api/muse-chat/signal` — 연결 확인·응답시간
+- `POST /api/muse-chat/send-signal` — 톡방/1:1(`meeting_turns: 1`), 전원 회의(`meeting_turns: 5`, `meeting_order: ["gemini","groq","openrouter","pickle"]`)
+- `POST /api/muse-chat/reply` — 공유 판에서 대기 요청에 답변
+- `POST /api/muse-chat/guest` — 게스트 발언 붙여넣기
+- `POST /api/muse-chat/ack` — 대기 요청 확인 처리
+- `POST /api/muse-chat/auto-reply` — 실패한 자동 답변 재시도
 
 ## 설정 (config.js)
 
@@ -32,18 +40,19 @@ window.AI_OFFICE_CONFIG = {
 };
 ```
 
-1. **RELAY_URL** — Render 에 올린 `ai-office-relay` 서비스 주소(끝에 `/` 없이).
-2. **GOOGLE_CLIENT_ID** — Google Cloud Console → API 및 서비스 → 사용자 인증 정보 →
-   OAuth 2.0 클라이언트 ID(웹 애플리케이션). **승인된 JavaScript 원본**에 아래 두 주소를 등록합니다.
-   * `https://hmmh180909-netizen.github.io`
-   * `http://localhost:8000` (로컬 확인용, 선택)
+- `GOOGLE_CLIENT_ID` — Google Cloud Console → OAuth 2.0 클라이언트 ID(웹 애플리케이션).
+  승인된 JavaScript 원본에 `https://hmmh180909-netizen.github.io`, `http://localhost:8000` 을 등록합니다.
+- `RELAY_URL` — Render 에 올린 `ai-office-relay` 서비스 주소(끝에 `/` 없이).
 
-## 동작 방식
+## 자산
 
-* 로그인: Google Identity Services → `POST /api/auth/google` → 24시간 세션 토큰.
-  토큰은 **sessionStorage 에만** 저장하고(탭을 닫으면 사라짐), API 가 `401` 을 주면 즉시 로그아웃 화면으로 돌아갑니다.
-* 서버가 무료 플랜이라 처음 요청이 30~60초 걸릴 수 있습니다. 그동안 상태줄에
-  “릴레이 서버를 깨우는 중이에요” 라고 표시합니다.
+`assets/` 의 5장은 `images` 명령으로 만든 일러스트입니다.
+
+- `office-isometric.png` — 1F 아이소메트릭 오피스 지도(핀 4개가 이 위에 겹쳐 그려집니다)
+- `char-zziyu.png` — 찌유(총괄 실장)
+- `char-gemini.png` — 제미나이(트래픽·SEO팀)
+- `char-groq.png` — 그록(리스크·감사팀)
+- `char-openrouter.png` — 오픈라우터(상품·카피팀)
 
 ## 로컬에서 열기
 
@@ -52,4 +61,8 @@ python3 -m http.server 8000
 # 브라우저에서 http://localhost:8000
 ```
 
-`GOOGLE_CLIENT_ID` 를 채우기 전에는 로그인 버튼 대신 설정 안내가 뜹니다.
+## 검증 하네스
+
+`../_webtest/office_v2_test.py local|live`
+- `local`: 로컬 정적 서버 + 상태 있는 릴레이 목으로 전체 기능(핀·모달·1:1·톡방·전원 회의·공유판·게스트·모바일 4탭) 검증
+- `live`: GitHub Pages 실주소를 열고, 로그인 상태만 테스트용으로 주입한 뒤 실제 릴레이 응답(읽기 전용)으로 화면·스크린샷 검증
