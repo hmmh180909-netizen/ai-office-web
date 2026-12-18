@@ -64,6 +64,20 @@
   ];
   var MEMBER_MAP = {};
   MEMBERS.forEach(function (m) { MEMBER_MAP[m.id] = m; });
+
+  /* 2F 대표실 — 최종 결재권자 (1F 좌석·핀·회의 순환과 분리) */
+  var EXEC = {
+    id: "minhee", name: "이민희", role: "대표 · 최종 결재 · 부설연구소", accent: "gold",
+    avatar: "assets/char-minhee.png",
+    duty: "최종 결재 · 방향 결정 · 부설연구소 총괄",
+    seat: "2F 대표실",
+    greeting: "오늘 안건과 실측 결과 올라왔나요? 결재할 것부터 볼게요.",
+    quote: "오늘 안건과 실측 결과 올라왔나요? 결재할 것부터 볼게요.",
+    perm: "최종 결재 · 방향 결정",
+    statusLabel: "집무 중",
+    exec: true
+  };
+  MEMBER_MAP[EXEC.id] = EXEC;
   var MEETING_ORDER = ["gemini", "groq", "openrouter", "pickle"];
   var MENTION_MAP = { "제미나이": "gemini", "그록": "groq", "오픈라우터": "openrouter", "찌유": "pickle" };
   var PROVIDER_BRAND = { gemini: "Google Gemini", groq: "Groq", openrouter: "OpenRouter" };
@@ -238,6 +252,8 @@
 
   /* --------------------------------------------------------- 좌석 도우미 */
   function memberStatus(id) {
+    var known = MEMBER_MAP[id];
+    if (known && known.exec) return { key: "online", label: known.statusLabel || "집무 중", short: known.statusLabel || "집무 중", cls: "is-online" };
     var seat = state.seatById[id];
     var enabled = seat ? seat.enabled !== false : true;
     var waiting = null;
@@ -635,33 +651,55 @@
       btn.classList.toggle("is-active", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    var is2f = state.floor === "2f";
+    document.body.setAttribute("data-floor-view", is2f ? "2f" : "1f");
+    var exec = $("exec-room"), mapCard = $("map-card");
+    if (exec) exec.hidden = !is2f;
+    if (mapCard) mapCard.hidden = is2f;
+    var chip = $("center-floor-chip"), title = $("center-title-text"), sub = $("center-sub");
+    if (chip) chip.textContent = is2f ? "2F" : "1F";
+    if (title) title.textContent = is2f ? "2F 대표실 · 이민희 대표님 집무실" : "AI 수익 오픈 오피스";
+    if (sub) sub.textContent = is2f
+      ? "대표 · 최종 결재 · 부설연구소 · 집무 중"
+      : "찌유 총괄석 · 4명 출근 · 회의실 · 라운지";
+  }
+
+  function attendRow(m, opts) {
+    opts = opts || {};
+    var st = opts.status || memberStatus(m.id);
+    var act = opts.exec ? null : lastActivityFor(m.id);
+    var row = el("button", "attend-row" + (opts.exec ? " is-exec" : ""));
+    row.type = "button";
+    row.setAttribute("data-member", m.id);
+    row.setAttribute("aria-label", m.name + " " + m.role + " · " + st.label + (opts.exec ? " · 프로필 열기" : " · 1:1 대화 열기"));
+    row.appendChild(avatarNode(m.id, "av-44"));
+    var body = el("span", "attend-body");
+    var top = el("span", "attend-top");
+    top.appendChild(el("strong", "attend-name", (opts.exec ? "👑 " : "") + m.name));
+    top.appendChild(statusPill(st));
+    body.appendChild(top);
+    body.appendChild(el("span", "attend-role", opts.roleText || m.role));
+    body.appendChild(el("span", "attend-msg", opts.msgText || (act ? snippet(act.text, 36) : m.quote)));
+    row.appendChild(body);
+    return row;
   }
 
   function renderAttendance() {
     var list = $("attendance-list");
     if (!list) return;
     list.innerHTML = "";
-    MEMBERS.forEach(function (m) {
-      var st = memberStatus(m.id);
-      var act = lastActivityFor(m.id);
-      var row = el("button", "attend-row");
-      row.type = "button";
-      row.setAttribute("data-member", m.id);
-      row.setAttribute("aria-label", m.name + " " + m.role + " · " + st.label + " · 1:1 대화 열기");
-      row.appendChild(avatarNode(m.id, "av-44"));
-      var body = el("span", "attend-body");
-      var top = el("span", "attend-top");
-      top.appendChild(el("strong", "attend-name", m.name));
-      top.appendChild(statusPill(st));
-      body.appendChild(top);
-      body.appendChild(el("span", "attend-role", m.role));
-      body.appendChild(el("span", "attend-msg", act ? snippet(act.text, 36) : m.quote));
-      row.appendChild(body);
-      list.appendChild(row);
-    });
     var enabled = MEMBERS.filter(function (m) { var s = state.seatById[m.id]; return s ? s.enabled !== false : true; }).length;
+    list.appendChild(el("div", "attend-group", "👑 2F 임원 · 1명"));
+    list.appendChild(attendRow(EXEC, {
+      exec: true,
+      status: { key: "online", label: "집무 중", short: "집무 중", cls: "is-online" },
+      roleText: "2F 대표실 · 최종 결재",
+      msgText: "대표 · 최종 결재 · 부설연구소"
+    }));
+    list.appendChild(el("div", "attend-group", "🏢 1F 오픈 오피스 · " + enabled + "명"));
+    MEMBERS.forEach(function (m) { list.appendChild(attendRow(m)); });
     var cnt = $("attend-count");
-    if (cnt) cnt.textContent = enabled + " / 4명";
+    if (cnt) cnt.textContent = "총 5명";
     var hint = $("attend-hint");
     if (hint) hint.textContent = state.lastSyncAt ? relative(state.lastSyncAt) + " 갱신" : "오늘";
   }
@@ -792,7 +830,7 @@
       q.appendChild(el("span", "", snippet(latest.text, 90)));
       side.appendChild(q);
     }
-    var jump = el("button", "side-floor", "🛗 2F 대표실 · 결재함 열기");
+    var jump = el("button", "side-floor", "🛗 2F 대표실 · 이민희 대표님 집무실");
     jump.type = "button";
     jump.setAttribute("data-action", "side-floor");
     side.appendChild(jump);
@@ -1533,16 +1571,17 @@
       state.boardTab = "approvals";
       renderBoard(true);
       if (isMobile()) {
-        setMobileView("board");
+        setMobileView("office");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
         var col = document.querySelector(".col-center");
-        var card = $("board-card");
-        if (col && card) col.scrollTo({ top: Math.max(0, card.offsetTop - 8), behavior: "smooth" });
+        if (col) col.scrollTo({ top: 0, behavior: "smooth" });
       }
-      toast("2F 대표실 · 결재함으로 이동했어요", "ok");
+      toast("2F 대표실 · 이민희 대표님 집무실로 이동했어요", "ok");
     } else {
       if (isMobile()) {
         setMobileView("office");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
         var col1 = document.querySelector(".col-center");
         if (col1) col1.scrollTo({ top: 0, behavior: "smooth" });
@@ -1588,17 +1627,20 @@
     $("modal-plate-name").textContent = m.name;
     $("modal-plate-role").textContent = m.role;
     $("modal-name").textContent = m.name;
-    $("modal-role").textContent = m.role + " · " + m.duty;
+    $("modal-role").textContent = m.exec ? m.role : (m.role + " · " + m.duty);
     $("modal-duty").textContent = m.duty;
     $("modal-seat").textContent = m.seat;
     $("modal-chat-title").textContent = m.name + "와 1:1 대화";
     $("modal-input").placeholder = m.name + "에게 한마디 (Enter 보내기)";
     $("modal-input").value = "";
+    var chat = $("modal-chat"), note = $("modal-exec-note");
+    if (chat) chat.hidden = !!m.exec;
+    if (note) note.hidden = !m.exec;
     var modal = $("modal");
     modal.hidden = false;
     document.body.classList.add("modal-open");
     renderModalLive();
-    if (focusInput || !isMobile()) {
+    if (!m.exec && (focusInput || !isMobile())) {
       setTimeout(function () { try { $("modal-input").focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 40);
     }
   }
@@ -1627,13 +1669,20 @@
     var st = memberStatus(id);
     var stHost = $("modal-status");
     if (stHost) { stHost.innerHTML = ""; stHost.appendChild(statusPill(st)); }
+    var engLabelEl = $("modal-engine-label");
+    if (engLabelEl) engLabelEl.textContent = m.exec ? "권한" : "엔진";
     var eng = $("modal-engine");
-    if (eng) eng.textContent = engineLabel(id);
-    var act = lastActivityFor(id);
+    if (eng) eng.textContent = m.exec ? m.perm : engineLabel(id);
+    var act = m.exec ? null : lastActivityFor(id);
     var quote = $("modal-quote");
     if (quote) quote.textContent = act ? ("“" + snippet(act.text, 130) + "”") : ("“" + m.quote + "”");
     var last = $("modal-last");
-    if (last) last.textContent = act ? (relative(act.time) + " · " + fmtDateTime(act.time)) : "아직 신호 없음";
+    if (last) last.textContent = m.exec ? "2F 대표실 상주 중" : (act ? (relative(act.time) + " · " + fmtDateTime(act.time)) : "아직 신호 없음");
+    if (m.exec) {
+      var boxExec = $("modal-recent");
+      if (boxExec) boxExec.innerHTML = "";
+      return;
+    }
 
     var box = $("modal-recent");
     if (!box) return;
@@ -1694,6 +1743,8 @@
     if (action === "retry-auto") { retryAuto(a.getAttribute("data-id"), a); return; }
     if (action === "retry-local") { retryLocal(a.getAttribute("data-local")); return; }
     if (action === "side-floor") { setFloor("2f"); return; }
+    if (action === "enter-exec") { openModal("minhee"); return; }
+    if (action === "floor-back") { setFloor("1f"); return; }
   }
 
   /* -------------------------------------------------------------- 이벤트 */
@@ -1801,6 +1852,7 @@
   /* --------------------------------------------------------------- 시작 */
   function boot() {
     renderRules();
+    renderFloor();
     renderChatComposer();
     wireEvents();
     startClock();

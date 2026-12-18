@@ -55,9 +55,9 @@
             <span class="floor-badge">2F</span>
             <span class="floor-body">
               <strong>대표실</strong>
-              <small>지시 · 결재</small>
+              <small>이민희 대표님 집무실 · 최종 결재</small>
             </span>
-            <span class="floor-go" aria-hidden="true">이동</span>
+            <span class="floor-go" aria-hidden="true">입장</span>
           </button>
           <button class="floor-card is-active" type="button" data-floor="1f">
             <span class="floor-badge">1F</span>
@@ -72,7 +72,7 @@
 
       <section class="card" data-mview="members">
         <div class="card-head">
-          <h2 class="card-title">👥 출근부 <span id="attend-count" class="count">4명</span></h2>
+          <h2 class="card-title">👥 출근부 <span id="attend-count" class="count">총 5명</span></h2>
           <span class="hint" id="attend-hint">오늘</span>
         </div>
         <div id="attendance-list" class="attendance"></div>
@@ -88,15 +88,47 @@
     <section class="col col-center" aria-label="AI 수익 오픈 오피스">
       <div class="center-head" data-mview="office">
         <div>
-          <h1 class="center-title"><span class="floor-chip">1F</span> AI 수익 오픈 오피스</h1>
-          <p class="center-sub">찌유 총괄석 · 4명 출근 · 회의실 · 라운지</p>
+          <h1 class="center-title"><span class="floor-chip" id="center-floor-chip">1F</span> <span id="center-title-text">AI 수익 오픈 오피스</span></h1>
+          <p class="center-sub" id="center-sub">찌유 총괄석 · 4명 출근 · 회의실 · 라운지</p>
         </div>
         <span class="office-live" id="office-live"><i class="dot"></i><span>실시간</span></span>
       </div>
 
       <div class="kpis" id="kpis" data-mview="office" aria-label="본부 핵심 지표"></div>
 
-      <section class="card map-card" data-mview="office">
+      <!-- 2F 대표실 · 이민희 대표님 집무실 (2F 로 이동하면 지도 대신 펼쳐집니다) -->
+      <section class="card exec-room-card" id="exec-room" data-mview="office" hidden aria-label="2F 대표실 · 이민희 대표님 집무실">
+        <div class="card-head">
+          <h2 class="card-title">👑 2F 대표실 · 이민희 대표님 집무실</h2>
+          <span class="exec-badge" id="exec-badge"><i class="dot"></i>집무 중</span>
+        </div>
+        <div class="exec-room-body">
+          <button class="exec-portrait" type="button" data-member="minhee" aria-label="이민희 대표님 전신 프로필 열기">
+            <img src="assets/char-minhee.png" alt="이민희 대표님 전신 캐릭터" width="864" height="1152" draggable="false">
+            <span class="exec-portrait-tag">👑 이민희 대표님</span>
+          </button>
+          <div class="exec-info">
+            <div class="exec-headline">
+              <span class="exec-floor-chip">2F</span>
+              <strong class="exec-name">이민희 대표님</strong>
+              <span class="status-pill is-online"><i class="dot"></i>집무 중</span>
+            </div>
+            <span class="exec-role">대표 · 최종 결재 · 부설연구소</span>
+            <p class="exec-bubble">“오늘 안건과 실측 결과 올라왔나요? 결재할 것부터 볼게요.”</p>
+            <dl class="exec-facts">
+              <div><dt>자리</dt><dd>2F 대표실 · 이민희 대표님 집무실</dd></div>
+              <div><dt>권한</dt><dd>최종 결재 · 방향 결정</dd></div>
+              <div><dt>소집</dt><dd>안건 결재 · 부설연구소 실험 메모</dd></div>
+            </dl>
+            <div class="exec-actions">
+              <button class="primary-btn sm" type="button" data-action="enter-exec">👑 대표실 입장 · 프로필</button>
+              <button class="ghost-btn" type="button" data-action="floor-back">🛗 1F 오픈 오피스로</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card map-card" id="map-card" data-mview="office">
         <div class="card-head">
           <h2 class="card-title">🗺️ 1F 오피스 지도</h2>
           <span class="hint">사단원을 누르면 1:1 대화가 열려요</span>
@@ -228,10 +260,11 @@
         <div><dt>맡은 일</dt><dd id="modal-duty"></dd></div>
         <div><dt>한마디</dt><dd id="modal-quote" class="modal-quote"></dd></div>
         <div><dt>자리</dt><dd id="modal-seat"></dd></div>
-        <div><dt>엔진</dt><dd id="modal-engine"></dd></div>
+        <div id="modal-engine-row"><dt id="modal-engine-label">엔진</dt><dd id="modal-engine"></dd></div>
         <div><dt>마지막 신호</dt><dd id="modal-last"></dd></div>
       </dl>
-      <div class="modal-chat">
+      <p class="modal-exec-note" id="modal-exec-note" hidden>👑 2F 대표실 · 최종 결재권자 — 결재는 대표가 내립니다. 지시와 보고는 1F 총괄 실장(찌유)에게 전달해 주세요.</p>
+      <div class="modal-chat" id="modal-chat">
         <h3><span id="modal-chat-title">1:1 대화</span></h3>
         <div id="modal-recent" class="modal-recent"></div>
         <form id="modal-form" class="modal-form" autocomplete="off">

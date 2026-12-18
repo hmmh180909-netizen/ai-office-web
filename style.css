@@ -456,7 +456,7 @@ img { max-width: 100%; }
 .floor-card.is-active .floor-badge { background: rgba(56, 189, 248, .22); border-color: rgba(56, 189, 248, .5); color: #e0f2fe; }
 .floor-body { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.35; }
 .floor-body strong { font-size: 13px; }
-.floor-body small { font-size: 11px; color: var(--muted); }
+.floor-body small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .floor-go { font-size: 10.5px; color: var(--faint); flex: none; }
 .floor-card.is-active .floor-go { color: var(--sky); }
 
@@ -747,6 +747,150 @@ img { max-width: 100%; }
   transition: background .15s;
 }
 .side-floor:hover { background: rgba(196, 181, 253, .14); }
+
+/* ------------------------------------------- 2F 대표실 · 이민희 대표님 집무실 */
+.exec-room-card {
+  border-color: rgba(251, 191, 36, .32);
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(251, 191, 36, .12), transparent 58%),
+    linear-gradient(180deg, rgba(21, 31, 54, .94), rgba(13, 20, 38, .95));
+}
+.exec-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(251, 191, 36, .12);
+  border: 1px solid rgba(251, 191, 36, .35);
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: none;
+}
+.exec-badge .dot { background: var(--amber); box-shadow: 0 0 0 3px rgba(251, 191, 36, .18); }
+.exec-room-body {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+  min-width: 0;
+}
+.exec-portrait {
+  position: relative;
+  flex: 0 0 210px;
+  width: 210px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(251, 191, 36, .28);
+  background:
+    radial-gradient(80% 60% at 50% 20%, rgba(251, 191, 36, .14), transparent 70%),
+    #0d1528;
+  box-shadow: 0 14px 30px rgba(2, 6, 23, .42);
+  min-height: 300px;
+  transition: border-color .15s ease, transform .12s ease;
+}
+.exec-portrait:hover { border-color: rgba(251, 191, 36, .55); transform: translateY(-1px); }
+.exec-portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.exec-portrait-tag {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: rgba(8, 13, 26, .86);
+  border: 1px solid rgba(251, 191, 36, .3);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exec-info {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  justify-content: center;
+}
+.exec-headline { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+.exec-floor-chip {
+  font-size: 11px;
+  font-weight: 800;
+  color: #1c1300;
+  background: linear-gradient(180deg, #fde68a, #fbbf24);
+  border-radius: 7px;
+  padding: 1px 7px;
+  flex: none;
+}
+.exec-name { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+.exec-role { font-size: 12.5px; color: #fde68a; font-weight: 700; }
+.exec-bubble {
+  margin: 2px 0 0;
+  padding: 9px 12px;
+  border-radius: 4px 14px 14px 14px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, .32);
+}
+.exec-facts { margin: 2px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.exec-facts > div { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; font-size: 12px; }
+.exec-facts dt { color: var(--muted); }
+.exec-facts dd { margin: 0; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+.exec-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
+.exec-actions .primary-btn, .exec-actions .ghost-btn { min-height: 38px; }
+
+.attend-group {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: .01em;
+  padding: 3px 2px 1px;
+}
+.attend-group + .attend-row { margin-top: 0; }
+.attend-row.is-exec {
+  border-color: rgba(251, 191, 36, .34);
+  background: linear-gradient(180deg, rgba(251, 191, 36, .12), rgba(251, 191, 36, .04));
+}
+.attend-row.is-exec:hover { border-color: rgba(251, 191, 36, .6); background: rgba(251, 191, 36, .14); }
+.attend-row.is-exec .attend-name { color: #fef3c7; }
+.attend-row.is-exec .attend-role { color: #fde68a; font-weight: 700; }
+.av-gold { background: rgba(251, 191, 36, .16); border-color: rgba(251, 191, 36, .55) !important; }
+
+.modal-exec-note {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 191, 36, .3);
+  background: rgba(251, 191, 36, .08);
+  color: #fef3c7;
+  font-size: 12px;
+  line-height: 1.6;
+}
 
 /* 사단원 현황 */
 .member-grid {
@@ -1494,6 +1638,9 @@ body.modal-open { overflow: hidden; }
   .map-body { flex-direction: column; }
   .map-side { display: none; }
   .office-frame { width: 100%; max-width: 520px; }
+  .exec-room-body { flex-direction: column; }
+  .exec-portrait { flex: none; width: 100%; height: 300px; min-height: 0; }
+  .exec-info { gap: 8px; }
   .pin { max-width: 128px; padding: 3px 7px 3px 3px; gap: 4px; }
   .pin .av { width: 22px; height: 22px; }
   .pin-name { font-size: 10.5px; }
