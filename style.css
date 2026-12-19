@@ -1617,10 +1617,11 @@ body.modal-open { overflow: hidden; }
   }
   .col { display: contents; }
 
-  body[data-mview="office"] .app [data-mview]:not([data-mview="office"]),
-  body[data-mview="members"] .app [data-mview]:not([data-mview="members"]),
-  body[data-mview="chat"] .app [data-mview]:not([data-mview="chat"]),
-  body[data-mview="board"] .app [data-mview]:not([data-mview="board"]) { display: none !important; }
+  /* data-mview 는 공백으로 구분한 토큰 목록을 허용한다 (예: 톡방 = "office chat") */
+  body[data-mview="office"] .app [data-mview]:not([data-mview~="office"]),
+  body[data-mview="members"] .app [data-mview]:not([data-mview~="members"]),
+  body[data-mview="chat"] .app [data-mview]:not([data-mview~="chat"]),
+  body[data-mview="board"] .app [data-mview]:not([data-mview~="board"]) { display: none !important; }
 
   .card { padding: 12px; border-radius: 16px; }
   .center-head { padding: 2px 2px 0; }
@@ -1658,12 +1659,18 @@ body.modal-open { overflow: hidden; }
   .board-actions .mini-btn { flex: 1 1 auto; text-align: center; }
   .board-tab { font-size: 11.5px; padding: 6px 4px; }
 
+  /* 오피스 첫 화면: 지도 바로 아래에 실시간 톡방을 함께 노출 (내부 피드만 스크롤) */
   .chat-panel {
-    height: calc(100dvh - 186px);
-    min-height: 430px;
+    height: 480px;
+    min-height: 380px;
     display: flex;
     flex-direction: column;
     padding: 11px 10px 10px;
+  }
+  /* 톡방 탭: 기존처럼 화면을 가득 채우는 큰 톡방 */
+  body[data-mview="chat"] .chat-panel {
+    height: calc(100dvh - 186px);
+    min-height: 430px;
   }
   .chat-feed { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   .modal-recent { max-height: 130px; }
